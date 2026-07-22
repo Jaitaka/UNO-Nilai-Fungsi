@@ -527,6 +527,57 @@
     .timer-bar.warning { background: var(--warning); }
     .timer-bar.danger { background: var(--danger); }
 
+    .feedback-modal {
+      z-index: 95;
+      background: rgba(2, 6, 23, .76);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+    }
+
+    .feedback-card {
+      width: min(460px, 92vw);
+      background: #ffffff;
+      color: #111827;
+      border: 0;
+      border-radius: 28px;
+      padding: 34px 28px;
+      text-align: center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .42);
+      animation: feedback-pop .22s ease-out;
+    }
+
+    @keyframes feedback-pop {
+      from { opacity: 0; transform: scale(.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .feedback-icon {
+      display: grid;
+      place-items: center;
+      width: 94px;
+      height: 94px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: #fee2e2;
+      color: #dc2626;
+      border: 5px solid #fecaca;
+      font-size: 3.6rem;
+      font-weight: 1000;
+      line-height: 1;
+    }
+
+    .feedback-card h2 {
+      color: #b91c1c;
+      font-size: clamp(1.65rem, 4vw, 2.2rem);
+      margin-bottom: 8px;
+    }
+
+    .feedback-card p {
+      color: #64748b;
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
     .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .answer-btn {
       border: 1px solid #475569;
@@ -814,8 +865,8 @@
             <label for="difficulty">Level soal fungsi</label>
             <select id="difficulty">
               <option value="easy">Mudah — fungsi linear sederhana</option>
-              <option value="medium" selected>Sedang — linear dan bentuk kurung</option>
-              <option value="hard">Sulit — linear dan kuadrat</option>
+              <option value="medium" selected>Sedang</option>
+              <option value="hard">Sulit</option>
             </select>
           </div>
 
@@ -954,6 +1005,14 @@
     </div>
   </div>
 
+  <div id="wrongAnswerModal" class="modal feedback-modal" role="alertdialog" aria-modal="true" aria-labelledby="wrongAnswerTitle">
+    <div class="modal-card feedback-card">
+      <div class="feedback-icon" aria-hidden="true">×</div>
+      <h2 id="wrongAnswerTitle">Jawaban Salah</h2>
+      <p>Kartu batal dimainkan dan pemain mengambil 1 kartu.</p>
+    </div>
+  </div>
+
   <div id="colorModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="colorTitle">
     <div class="modal-card">
       <h2 id="colorTitle">Pilih warna berikutnya</h2>
@@ -989,6 +1048,7 @@
       startCards: 7,
       questionDuration: 60,
       questionTimerId: null,
+      feedbackTimerId: null,
       questionTimeRemaining: 0,
       questionLocked: false,
       activeQuestionAnswer: null,
@@ -1048,6 +1108,7 @@
       questionTimerText: document.getElementById("questionTimerText"),
       questionTimerBar: document.getElementById("questionTimerBar"),
       answerButtons: document.getElementById("answerButtons"),
+      wrongAnswerModal: document.getElementById("wrongAnswerModal"),
       colorModal: document.getElementById("colorModal"),
       winnerModal: document.getElementById("winnerModal"),
       winnerText: document.getElementById("winnerText"),
@@ -1136,6 +1197,7 @@
 
     function startGame() {
       clearQuestionTimer();
+      clearFeedbackTimer();
       state.mode = els.gameMode.value;
       state.difficulty = els.difficulty.value;
       state.startCards = Number(els.startCards.value);
@@ -1156,6 +1218,7 @@
       state.gameOver = false;
       els.turnModal.classList.remove("open");
       els.questionModal.classList.remove("open");
+      els.wrongAnswerModal.classList.remove("open");
       els.colorModal.classList.remove("open");
       els.winnerModal.classList.remove("open");
 
@@ -1208,9 +1271,24 @@
     }
 
     function isPlayable(card) {
+      // Saat hukuman + sedang aktif, pemain hanya boleh membalas dengan +2 atau Wild +4.
       if (state.drawPenalty > 0) return isDrawCard(card);
+
       const top = topCard();
-      return card.color === "wild" || card.color === state.currentColor || card.type === top.type || (card.type === "number" && top.type === "number" && card.value === top.value);
+
+      // Wild dan Wild +4 dapat dimainkan kapan saja.
+      if (card.color === "wild") return true;
+
+      // Kartu dengan warna yang sama selalu dapat dimainkan.
+      if (card.color === state.currentColor) return true;
+
+      // Kartu angka hanya dapat dimainkan jika nomornya sama dengan kartu terakhir.
+      if (card.type === "number" && top.type === "number") {
+        return card.value === top.value;
+      }
+
+      // Kartu aksi dapat dimainkan jika simbolnya sama, misalnya Skip dengan Skip.
+      return card.type !== "number" && card.type === top.type;
     }
 
     function currentPlayer() {
@@ -1464,6 +1542,23 @@
       }
     }
 
+    function clearFeedbackTimer() {
+      if (state.feedbackTimerId !== null) {
+        window.clearTimeout(state.feedbackTimerId);
+        state.feedbackTimerId = null;
+      }
+    }
+
+    function showWrongAnswerSign(onComplete) {
+      clearFeedbackTimer();
+      els.wrongAnswerModal.classList.add("open");
+      state.feedbackTimerId = window.setTimeout(() => {
+        els.wrongAnswerModal.classList.remove("open");
+        state.feedbackTimerId = null;
+        if (typeof onComplete === "function") onComplete();
+      }, 1500);
+    }
+
     function lockQuestionButtons() {
       els.answerButtons.querySelectorAll("button").forEach(button => {
         button.disabled = true;
@@ -1501,7 +1596,7 @@
         drawCards(state.currentPlayer, 1);
         addLog(`${playerName} menjawab salah dan mengambil 1 kartu.`, "danger", "Jawaban salah");
         state.pendingCardIndex = null;
-        advanceTurn(1);
+        showWrongAnswerSign(() => advanceTurn(1));
       }
     }
 
@@ -1516,39 +1611,138 @@
         answer = a * x + b;
         html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
       } else if (level === "medium") {
-        if (Math.random() < .5) {
-          const a = rand(2, 9) * (Math.random() < .35 ? -1 : 1);
+        const variant = rand(1, 6);
+        const x = rand(-6, 7);
+
+        if (variant === 1) {
+          // Bentuk linear biasa.
+          const a = randomSigned(2, 9, .35);
           const b = rand(-12, 12);
-          const x = rand(-7, 8);
           answer = a * x + b;
           html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 2) {
+          // a(x + b) + c
+          const a = randomSigned(2, 7, .30);
+          const b = randomNonZero(-6, 6);
+          const c = rand(-10, 10);
+          answer = a * (x + b) + c;
+          html = `Diketahui <em>f(x)</em> = ${formatParenX(a, b)} ${signed(c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 3) {
+          // a(bx + c) + d
+          const a = randomSigned(2, 5, .28);
+          const b = randomSigned(2, 4, .25);
+          const c = randomNonZero(-7, 7);
+          const d = rand(-9, 9);
+          answer = a * (b * x + c) + d;
+          html = `Diketahui <em>f(x)</em> = ${formatParenLinear(a, b, c)} ${signed(d)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 4) {
+          // p - a(x + b)
+          const p = rand(-12, 15);
+          const a = rand(2, 7);
+          const b = randomNonZero(-6, 6);
+          answer = p - a * (x + b);
+          html = `Diketahui <em>f(x)</em> = ${p} - ${formatParenX(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 5) {
+          // a(x + b) + c(x + d)
+          const a = randomSigned(1, 5, .25);
+          const b = randomNonZero(-5, 5);
+          const c = randomSigned(1, 5, .35);
+          const d = randomNonZero(-5, 5);
+          answer = a * (x + b) + c * (x + d);
+          html = `Diketahui <em>f(x)</em> = ${formatTwoParenTerms(a, b, c, d)}.<br>Nilai <em>f(${x})</em> adalah ...`;
         } else {
-          const a = rand(2, 6) * (Math.random() < .3 ? -1 : 1);
-          const c = rand(-5, 5);
-          const b = rand(-10, 10);
-          const x = rand(-6, 7);
-          answer = a * (x + c) + b;
-          html = `Diketahui <em>f(x)</em> = ${a === -1 ? "-" : a === 1 ? "" : a}(x ${signed(c)}) ${signed(b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+          // a(b - x) + c
+          const a = randomSigned(2, 6, .25);
+          const b = randomNonZero(-7, 7);
+          const c = rand(-10, 10);
+          answer = a * (b - x) + c;
+          html = `Diketahui <em>f(x)</em> = ${formatCoeffBeforeParen(a)}(${b} - x) ${signed(c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
         }
       } else {
-        if (Math.random() < .58) {
-          let a = rand(1, 4) * (Math.random() < .25 ? -1 : 1);
+        const variant = rand(1, 6);
+        const x = rand(-4, 5);
+
+        if (variant === 1) {
+          // Bentuk kuadrat umum.
+          const a = randomSigned(1, 4, .25);
           const b = rand(-7, 7);
           const c = rand(-10, 10);
-          const x = rand(-4, 5);
           answer = a * x * x + b * x + c;
           html = `Diketahui <em>f(x)</em> = ${formatQuadratic(a, b, c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 2) {
+          // a(x + b)² + c
+          const a = randomSigned(1, 4, .22);
+          const b = randomNonZero(-5, 5);
+          const c = rand(-10, 10);
+          answer = a * Math.pow(x + b, 2) + c;
+          html = `Diketahui <em>f(x)</em> = ${formatCoeffBeforeParen(a)}(x ${signed(b)})² ${signed(c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 3) {
+          // (ax + b)(x + c)
+          const a = randomSigned(1, 4, .20);
+          const b = randomNonZero(-6, 6);
+          const c = randomNonZero(-5, 5);
+          answer = (a * x + b) * (x + c);
+          html = `Diketahui <em>f(x)</em> = (${formatLinear(a, b)})(x ${signed(c)}).<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 4) {
+          // a(x + b) + c(x + d)
+          const a = randomSigned(2, 6, .25);
+          const b = randomNonZero(-5, 5);
+          const c = randomSigned(2, 6, .35);
+          const d = randomNonZero(-5, 5);
+          answer = a * (x + b) + c * (x + d);
+          html = `Diketahui <em>f(x)</em> = ${formatTwoParenTerms(a, b, c, d)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else if (variant === 5) {
+          // a(bx + c) - d(x + e)
+          const a = randomSigned(1, 4, .20);
+          const b = randomSigned(2, 4, .20);
+          const c = randomNonZero(-6, 6);
+          const d = rand(1, 4);
+          const e = randomNonZero(-5, 5);
+          answer = a * (b * x + c) - d * (x + e);
+          html = `Diketahui <em>f(x)</em> = ${formatParenLinear(a, b, c)} - ${formatParenX(d, e)}.<br>Nilai <em>f(${x})</em> adalah ...`;
         } else {
-          const a = rand(2, 8) * (Math.random() < .35 ? -1 : 1);
-          const b = rand(-15, 15);
-          const x = rand(-9, 9);
-          answer = a * x + b;
-          html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+          // (ax + b)² + c
+          const a = randomSigned(1, 3, .18);
+          const b = randomNonZero(-5, 5);
+          const c = rand(-8, 8);
+          answer = Math.pow(a * x + b, 2) + c;
+          html = `Diketahui <em>f(x)</em> = (${formatLinear(a, b)})² ${signed(c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
         }
       }
 
       const options = makeOptions(answer);
       return { html, answer, options };
+    }
+
+    function randomNonZero(min, max) {
+      let value = 0;
+      while (value === 0) value = rand(min, max);
+      return value;
+    }
+
+    function randomSigned(minAbs, maxAbs, negativeChance = .3) {
+      const value = rand(minAbs, maxAbs);
+      return Math.random() < negativeChance ? -value : value;
+    }
+
+    function formatCoeffBeforeParen(a) {
+      if (a === 1) return "";
+      if (a === -1) return "-";
+      return String(a);
+    }
+
+    function formatParenX(a, shift) {
+      return `${formatCoeffBeforeParen(a)}(x ${signed(shift)})`;
+    }
+
+    function formatParenLinear(outer, innerX, constant) {
+      return `${formatCoeffBeforeParen(outer)}(${formatLinear(innerX, constant)})`;
+    }
+
+    function formatTwoParenTerms(a, b, c, d) {
+      const first = formatParenX(a, b);
+      const second = formatParenX(Math.abs(c), d);
+      return `${first} ${c >= 0 ? "+" : "-"} ${second}`;
     }
 
     function makeOptions(answer) {
@@ -1596,6 +1790,7 @@
 
     function finishGame(name) {
       clearQuestionTimer();
+      clearFeedbackTimer();
       state.gameOver = true;
       els.turnModal.classList.remove("open");
       renderAll();
@@ -1605,11 +1800,13 @@
 
     function resetToSetup() {
       clearQuestionTimer();
+      clearFeedbackTimer();
       state.gameOver = true;
       els.gameScreen.classList.remove("active");
       els.setupScreen.classList.add("active");
       els.winnerModal.classList.remove("open");
       els.questionModal.classList.remove("open");
+      els.wrongAnswerModal.classList.remove("open");
       els.colorModal.classList.remove("open");
       els.turnModal.classList.remove("open");
     }
