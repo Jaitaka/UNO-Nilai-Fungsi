@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNO Matematika - Nilai Fungsi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #172033;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --danger: #fb7185;
+      --success: #4ade80;
+      --warning: #facc15;
+      --red: #e53935;
+      --yellow: #f9a825;
+      --green: #43a047;
+      --blue: #1e88e5;
+      --wild: #111827;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56,189,248,.14), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(74,222,128,.10), transparent 24%),
+        linear-gradient(145deg, #07101f, var(--bg));
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand-badge {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-style: italic;
+      transform: rotate(-7deg);
+      color: white;
+      background: linear-gradient(135deg, #ef4444, #f59e0b 45%, #22c55e 70%, #3b82f6);
+      box-shadow: 0 12px 30px rgba(0,0,0,.28);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 4px; font-size: clamp(1.5rem, 3vw, 2.35rem); }
+    .subtitle { color: var(--muted); margin-bottom: 0; }
+
+    .panel {
+      background: rgba(23, 32, 51, .92);
+      border: 1px solid rgba(148, 163, 184, .18);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 55px rgba(0,0,0,.22);
+      backdrop-filter: blur(10px);
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field { display: grid; gap: 8px; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #e2e8f0; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      background: #0f172a;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.18); }
+
+    .name-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-weight: 800;
+      color: #082f49;
+      background: var(--accent);
+      box-shadow: 0 8px 20px rgba(56,189,248,.22);
+    }
+
+    .btn:hover { filter: brightness(1.06); }
+    .btn.secondary { color: var(--text); background: #334155; box-shadow: none; }
+    .btn.danger { color: white; background: #e11d48; box-shadow: none; }
+    .btn.success { color: #052e16; background: var(--success); box-shadow: none; }
+    .btn.warning { color: #422006; background: var(--warning); box-shadow: none; }
+    .btn:disabled { cursor: not-allowed; opacity: .45; filter: none; }
+
+    .game-topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 7px 11px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .pill.active { background: rgba(56,189,248,.16); border-color: var(--accent); color: #bae6fd; }
+    .pill.penalty { background: rgba(251,113,133,.15); border-color: var(--danger); color: #fecdd3; }
+
+    .players-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .player-box {
+      border-radius: 15px;
+      padding: 12px;
+      background: rgba(30,41,59,.88);
+      border: 1px solid #334155;
+      transition: .2s ease;
+    }
+
+    .player-box.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.15);
+      transform: translateY(-2px);
+    }
+
+    .player-name { font-weight: 900; margin-bottom: 4px; }
+    .player-meta { color: var(--muted); font-size: .9rem; }
+
+    .board {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 245px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .table-area {
+      min-height: 330px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .table-oval {
+      width: min(100%, 690px);
+      min-height: 300px;
+      border-radius: 46% / 34%;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at center, rgba(34,197,94,.3), rgba(20,83,45,.88) 58%, #052e16 100%);
+      border: 10px solid #713f12;
+      box-shadow: inset 0 0 0 4px #a16207, 0 24px 55px rgba(0,0,0,.26);
+    }
+
+    .center-piles {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pile-wrap { text-align: center; }
+    .pile-label { margin-top: 7px; color: #dcfce7; font-size: .85rem; font-weight: 700; }
+
+    .card {
+      width: 84px;
+      height: 126px;
+      border-radius: 14px;
+      padding: 8px;
+      border: 4px solid rgba(255,255,255,.92);
+      box-shadow: 0 8px 20px rgba(0,0,0,.35);
+      position: relative;
+      display: grid;
+      place-items: center;
+      color: white;
+      user-select: none;
+      transition: transform .15s ease, filter .15s ease, opacity .15s ease;
+    }
+
+    button.card {
+      appearance: none;
+      font: inherit;
+    }
+
+    button.card.playable:hover { transform: translateY(-10px) rotate(-1deg); filter: brightness(1.08); }
+    button.card.unplayable { opacity: .42; cursor: not-allowed; filter: grayscale(.35); }
+
+    .card.red { background: var(--red); }
+    .card.yellow { background: var(--yellow); color: #111827; }
+    .card.green { background: var(--green); }
+    .card.blue { background: var(--blue); }
+    .card.wild { background: conic-gradient(var(--red), var(--yellow), var(--green), var(--blue), var(--red)); }
+    .card.back { background: #111827; border-color: white; }
+
+    .card.back::after {
+      content: "UNO";
+      font-size: 1.25rem;
+      font-weight: 1000;
+      font-style: italic;
+      padding: 8px 5px;
+      border-radius: 50%;
+      background: #ef4444;
+      transform: rotate(-18deg);
+    }
+
+    .card-value {
+      font-size: 2.15rem;
+      font-weight: 1000;
+      line-height: 1;
+      text-shadow: 0 2px 2px rgba(0,0,0,.3);
+      z-index: 2;
+    }
+
+    .card-corner {
+      position: absolute;
+      font-size: .95rem;
+      font-weight: 1000;
+      line-height: 1;
+    }
+
+    .card-corner.top { left: 7px; top: 6px; }
+    .card-corner.bottom { right: 7px; bottom: 6px; transform: rotate(180deg); }
+
+    .side-panel { display: grid; gap: 12px; }
+    .turn-card { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 14px; }
+    .turn-card h3 { margin-bottom: 6px; }
+    .turn-card p { color: var(--muted); margin-bottom: 0; }
+
+    .current-color {
+      display: inline-flex;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      margin-left: 6px;
+      border: 2px solid white;
+      vertical-align: -3px;
+    }
+
+    .game-notice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+      min-height: 84px;
+      padding: 13px;
+      border-radius: 14px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 4px solid var(--accent);
+    }
+
+    .notice-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(56,189,248,.14);
+      font-size: 1.35rem;
+    }
+
+    .notice-title {
+      margin-bottom: 3px;
+      font-weight: 900;
+      color: #e0f2fe;
+    }
+
+    .notice-text {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: .92rem;
+      line-height: 1.45;
+    }
+
+    .game-notice.success { border-left-color: var(--success); }
+    .game-notice.success .notice-icon { background: rgba(74,222,128,.14); }
+    .game-notice.warning { border-left-color: var(--warning); }
+    .game-notice.warning .notice-icon { background: rgba(250,204,21,.14); }
+    .game-notice.danger { border-left-color: var(--danger); }
+    .game-notice.danger .notice-icon { background: rgba(251,113,133,.14); }
+
+    .hand-panel { margin-top: 14px; }
+    .hand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .hand {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 146px;
+      align-items: flex-start;
+    }
+
+    .turn-gate {
+      min-height: 146px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      background: rgba(15,23,42,.65);
+      padding: 20px;
+    }
+
+    .helper {
+      color: var(--muted);
+      font-size: .92rem;
+      margin: 8px 0 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2,6,23,.82);
+      padding: 18px;
+      place-items: center;
+    }
+
+    .modal.open { display: grid; }
+
+    .modal-card {
+      width: min(520px, 100%);
+      background: #172033;
+      border: 1px solid #475569;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 28px 70px rgba(0,0,0,.45);
+    }
+
+    .question-box {
+      border-radius: 15px;
+      padding: 16px;
+      background: #0f172a;
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .question-timer {
+      margin-bottom: 14px;
+    }
+
+    .question-timer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 7px;
+      color: #e2e8f0;
+      font-weight: 800;
+    }
+
+    .question-timer-value {
+      color: var(--warning);
+      font-size: 1.05rem;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid #475569;
+    }
+
+    .timer-bar {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--success);
+      transition: width .25s linear, background .2s ease;
+    }
+
+    .timer-bar.warning { background: var(--warning); }
+    .timer-bar.danger { background: var(--danger); }
+
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .answer-btn {
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--text);
+      background: #0f172a;
+      font-weight: 800;
+    }
+    .answer-btn:hover { border-color: var(--accent); background: rgba(56,189,248,.1); }
+
+    .color-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .color-btn {
+      border: 4px solid white;
+      border-radius: 15px;
+      aspect-ratio: 1;
+      min-height: 72px;
+    }
+
+    .color-btn.red { background: var(--red); }
+    .color-btn.yellow { background: var(--yellow); }
+    .color-btn.green { background: var(--green); }
+    .color-btn.blue { background: var(--blue); }
+
+    .winner {
+      text-align: center;
+      padding: 10px 0 4px;
+    }
+    .winner .trophy { font-size: 4.5rem; }
+
+    @media (max-width: 860px) {
+      .board { grid-template-columns: 1fr; }
+      .side-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .app { padding: 12px; }
+      .setup-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .name-grid, .side-panel, .answers { grid-template-columns: 1fr; }
+      .game-topbar { grid-template-columns: 1fr; }
+      .card { width: 72px; height: 108px; }
+      .card-value { font-size: 1.8rem; }
+      .center-piles { gap: 16px; }
+      .table-oval { min-height: 255px; border-width: 7px; }
+    }
+
+
+    /* Optimasi tablet landscape: seluruh area utama lebih ringkas dan proporsional. */
+    @media (min-width: 861px) and (max-width: 1220px) {
+      .app {
+        width: 100%;
+        padding: 10px 14px 14px;
+      }
+
+      .panel {
+        border-radius: 17px;
+        padding: 14px;
+      }
+
+      .game-topbar {
+        gap: 10px;
+        margin-bottom: 9px;
+      }
+
+      .game-topbar h2 {
+        font-size: 1.25rem;
+      }
+
+      .status-line {
+        gap: 6px;
+      }
+
+      .pill {
+        padding: 5px 9px;
+        font-size: .8rem;
+      }
+
+      .btn-row {
+        gap: 7px;
+      }
+
+      .btn {
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: .88rem;
+      }
+
+      .players-strip {
+        grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+        gap: 7px;
+        margin-bottom: 9px;
+      }
+
+      .player-box {
+        border-radius: 12px;
+        padding: 8px 10px;
+      }
+
+      .player-name {
+        margin-bottom: 2px;
+        font-size: .9rem;
+      }
+
+      .player-meta {
+        font-size: .78rem;
+      }
+
+      .board {
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 10px;
+      }
+
+      .table-area {
+        min-height: 252px;
+      }
+
+      .table-oval {
+        width: min(100%, 620px);
+        min-height: 226px;
+        border-width: 7px;
+        box-shadow: inset 0 0 0 3px #a16207, 0 14px 35px rgba(0,0,0,.24);
+      }
+
+      .center-piles {
+        gap: 22px;
+      }
+
+      .card {
+        width: 68px;
+        height: 102px;
+        border-width: 3px;
+        border-radius: 11px;
+        padding: 6px;
+      }
+
+      .card-value {
+        font-size: 1.72rem;
+      }
+
+      .card-corner {
+        font-size: .78rem;
+      }
+
+      .card.back::after {
+        font-size: 1rem;
+        padding: 7px 4px;
+      }
+
+      .pile-label {
+        margin-top: 5px;
+        font-size: .76rem;
+      }
+
+      .side-panel {
+        gap: 8px;
+      }
+
+      .turn-card {
+        border-radius: 12px;
+        padding: 9px 10px;
+      }
+
+      .turn-card h3 {
+        margin-bottom: 4px;
+        font-size: .92rem;
+      }
+
+      .turn-card p {
+        font-size: .78rem;
+        line-height: 1.35;
+      }
+
+      .current-color {
+        width: 14px;
+        height: 14px;
+      }
+
+      .game-notice {
+        min-height: 66px;
+        gap: 8px;
+        padding: 9px;
+        border-radius: 11px;
+      }
+
+      .notice-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 1rem;
+      }
+
+      .notice-title {
+        font-size: .8rem;
+      }
+
+      .notice-text {
+        font-size: .74rem;
+        line-height: 1.35;
+      }
+
+      .hand-panel {
+        margin-top: 10px;
+      }
+
+      .hand-header {
+        margin-bottom: 7px;
+      }
+
+      .hand-header h3 {
+        font-size: .95rem;
+      }
+
+      .helper {
+        font-size: .78rem;
+      }
+
+      .hand,
+      .turn-gate {
+        min-height: 112px;
+      }
+
+      .hand {
+        gap: 7px;
+      }
+
+      .turn-gate {
+        padding: 12px;
+        border-radius: 12px;
+      }
+
+      .turn-gate h3 {
+        margin-bottom: 4px;
+        font-size: .95rem;
+      }
+    }
+
+    /* Tambahan untuk tablet landscape dengan tinggi layar terbatas. */
+    @media (min-width: 861px) and (max-height: 760px) {
+      .app { padding-top: 7px; }
+      .game-topbar { margin-bottom: 7px; }
+      .players-strip { margin-bottom: 7px; }
+      .table-area { min-height: 228px; }
+      .table-oval { min-height: 205px; }
+      .hand-panel { margin-top: 8px; }
+      .hand, .turn-gate { min-height: 100px; }
+      .turn-gate { padding: 9px; }
+    }
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="setupScreen" class="screen active">
+      <div class="brand">
+        <div class="brand-badge">UNO</div>
+        <div>
+          <h1>UNO Matematika: Nilai Fungsi</h1>
+          <p class="subtitle">Latihan menentukan nilai fungsi melalui permainan UNO lokal bergantian.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="setup-grid">
+          <div class="field">
+            <label for="gameMode">Mode permainan</label>
+            <select id="gameMode">
+              <option value="versus">Versus — 2 pemain</option>
+              <option value="multi">Multiplayer — 3 sampai 6 pemain</option>
+            </select>
+          </div>
+
+          <div class="field" id="countField" style="display:none">
+            <label for="playerCount">Jumlah pemain</label>
+            <select id="playerCount">
+              <option value="3">3 pemain</option>
+              <option value="4" selected>4 pemain</option>
+              <option value="5">5 pemain</option>
+              <option value="6">6 pemain</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="difficulty">Level soal fungsi</label>
+            <select id="difficulty">
+              <option value="easy">Mudah — fungsi linear sederhana</option>
+              <option value="medium" selected>Sedang — linear dan bentuk kurung</option>
+              <option value="hard">Sulit — linear dan kuadrat</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="startCards">Kartu awal tiap pemain</label>
+            <select id="startCards">
+              <option value="5">5 kartu</option>
+              <option value="7" selected>7 kartu</option>
+              <option value="9">9 kartu</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="questionDuration">Durasi menjawab soal</label>
+            <select id="questionDuration">
+              <option value="30">30 detik</option>
+              <option value="45">45 detik</option>
+              <option value="60" selected>60 detik</option>
+              <option value="90">90 detik</option>
+              <option value="120">120 detik</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label>Nama pemain</label>
+            <div id="nameInputs" class="name-grid"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="startBtn" class="btn" type="button">Mulai Permainan</button>
+        </div>
+
+        <p class="helper">
+          Aturan kartu +: ketika akumulasi aktif, pemain berikutnya hanya boleh membalas dengan kartu +2 atau Wild +4. Jika tidak punya, pemain harus mengambil seluruh kartu hukuman yang terkumpul.
+        </p>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <div class="game-topbar">
+        <div>
+          <h2 style="margin-bottom:6px">UNO Matematika</h2>
+          <div class="status-line">
+            <span id="modePill" class="pill"></span>
+            <span id="difficultyPill" class="pill"></span>
+            <span id="timerPill" class="pill"></span>
+            <span id="directionPill" class="pill"></span>
+            <span id="penaltyPill" class="pill penalty" style="display:none"></span>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:0">
+          <button id="restartBtn" class="btn secondary" type="button">Ulangi</button>
+          <button id="quitBtn" class="btn danger" type="button">Keluar</button>
+        </div>
+      </div>
+
+      <div id="playersStrip" class="players-strip"></div>
+
+      <div class="board">
+        <div class="panel table-area">
+          <div class="table-oval">
+            <div class="center-piles">
+              <div class="pile-wrap">
+                <button id="drawPile" class="card back" type="button" aria-label="Ambil kartu"></button>
+                <div id="drawPileLabel" class="pile-label">Ambil 1 kartu</div>
+              </div>
+              <div class="pile-wrap">
+                <div id="discardCard"></div>
+                <div class="pile-label">Kartu terakhir</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel side-panel">
+          <div class="turn-card">
+            <h3>Giliran Sekarang</h3>
+            <p><strong id="currentPlayerText"></strong></p>
+            <p>Warna aktif: <span id="currentColorText"></span><span id="currentColorDot" class="current-color"></span></p>
+          </div>
+
+        </aside>
+      </div>
+
+      <div class="panel hand-panel">
+        <div class="hand-header">
+          <div>
+            <h3 id="handTitle" style="margin-bottom:3px">Kartu Pemain</h3>
+            <p id="handHint" class="helper" style="margin:0">Tekan tombol siap untuk membuka kartu.</p>
+          </div>
+          <button id="hideHandBtn" class="btn secondary" type="button" style="display:none">Sembunyikan Kartu</button>
+        </div>
+
+        <div id="turnGate" class="turn-gate">
+          <div>
+            <h3 id="gateTitle">Siapkan pemain</h3>
+            <p id="gateText" class="helper">Pastikan pemain lain tidak melihat layar.</p>
+            <button id="readyBtn" class="btn success" type="button">Saya Siap — Lihat Kartu</button>
+          </div>
+        </div>
+        <div id="hand" class="hand" style="display:none"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="liveStatus" class="sr-only" aria-live="polite"></div>
+
+  <div id="questionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="questionTitle">
+    <div class="modal-card">
+      <h2 id="questionTitle">Jawab untuk memainkan kartu</h2>
+      <div class="question-timer" aria-live="polite">
+        <div class="question-timer-head">
+          <span>Sisa waktu</span>
+          <strong id="questionTimerText" class="question-timer-value">60 detik</strong>
+        </div>
+        <div class="timer-track" aria-hidden="true">
+          <div id="questionTimerBar" class="timer-bar"></div>
+        </div>
+      </div>
+      <div id="questionText" class="question-box"></div>
+      <div id="answerButtons" class="answers"></div>
+      <p class="helper">Jawaban salah atau waktu habis: kartu batal dimainkan, ambil 1 kartu, lalu giliran berpindah.</p>
+    </div>
+  </div>
+
+  <div id="colorModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="colorTitle">
+    <div class="modal-card">
+      <h2 id="colorTitle">Pilih warna berikutnya</h2>
+      <div class="color-options">
+        <button class="color-btn red" data-color="red" type="button" aria-label="Merah"></button>
+        <button class="color-btn yellow" data-color="yellow" type="button" aria-label="Kuning"></button>
+        <button class="color-btn green" data-color="green" type="button" aria-label="Hijau"></button>
+        <button class="color-btn blue" data-color="blue" type="button" aria-label="Biru"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="winnerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
+    <div class="modal-card winner">
+      <div class="trophy">🏆</div>
+      <h2 id="winnerTitle">Pemenang!</h2>
+      <p id="winnerText"></p>
+      <div class="btn-row" style="justify-content:center">
+        <button id="playAgainBtn" class="btn success" type="button">Main Lagi</button>
+        <button id="backSetupBtn" class="btn secondary" type="button">Kembali ke Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLORS = ["red", "yellow", "green", "blue"];
+    const COLOR_NAMES = { red: "Merah", yellow: "Kuning", green: "Hijau", blue: "Biru", wild: "Bebas" };
+    const TYPE_LABELS = { skip: "⊘", reverse: "↺", draw2: "+2", wild: "W", wild4: "+4" };
+
+    const state = {
+      mode: "versus",
+      difficulty: "medium",
+      startCards: 7,
+      questionDuration: 60,
+      questionTimerId: null,
+      questionTimeRemaining: 0,
+      questionLocked: false,
+      activeQuestionAnswer: null,
+      players: [],
+      deck: [],
+      discard: [],
+      currentPlayer: 0,
+      direction: 1,
+      currentColor: "red",
+      drawPenalty: 0,
+      handVisible: false,
+      pendingCardIndex: null,
+      pendingWildResolve: null,
+      gameOver: false
+    };
+
+    const els = {
+      setupScreen: document.getElementById("setupScreen"),
+      gameScreen: document.getElementById("gameScreen"),
+      gameMode: document.getElementById("gameMode"),
+      countField: document.getElementById("countField"),
+      playerCount: document.getElementById("playerCount"),
+      difficulty: document.getElementById("difficulty"),
+      startCards: document.getElementById("startCards"),
+      questionDuration: document.getElementById("questionDuration"),
+      nameInputs: document.getElementById("nameInputs"),
+      startBtn: document.getElementById("startBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      quitBtn: document.getElementById("quitBtn"),
+      playersStrip: document.getElementById("playersStrip"),
+      discardCard: document.getElementById("discardCard"),
+      drawPile: document.getElementById("drawPile"),
+      drawPileLabel: document.getElementById("drawPileLabel"),
+      currentPlayerText: document.getElementById("currentPlayerText"),
+      currentColorText: document.getElementById("currentColorText"),
+      currentColorDot: document.getElementById("currentColorDot"),
+      modePill: document.getElementById("modePill"),
+      difficultyPill: document.getElementById("difficultyPill"),
+      timerPill: document.getElementById("timerPill"),
+      directionPill: document.getElementById("directionPill"),
+      penaltyPill: document.getElementById("penaltyPill"),
+      liveStatus: document.getElementById("liveStatus"),
+      handTitle: document.getElementById("handTitle"),
+      handHint: document.getElementById("handHint"),
+      turnGate: document.getElementById("turnGate"),
+      gateTitle: document.getElementById("gateTitle"),
+      gateText: document.getElementById("gateText"),
+      readyBtn: document.getElementById("readyBtn"),
+      hideHandBtn: document.getElementById("hideHandBtn"),
+      hand: document.getElementById("hand"),
+      questionModal: document.getElementById("questionModal"),
+      questionText: document.getElementById("questionText"),
+      questionTimerText: document.getElementById("questionTimerText"),
+      questionTimerBar: document.getElementById("questionTimerBar"),
+      answerButtons: document.getElementById("answerButtons"),
+      colorModal: document.getElementById("colorModal"),
+      winnerModal: document.getElementById("winnerModal"),
+      winnerText: document.getElementById("winnerText"),
+      playAgainBtn: document.getElementById("playAgainBtn"),
+      backSetupBtn: document.getElementById("backSetupBtn")
+    };
+
+    function rand(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function createDeck() {
+      const deck = [];
+      let id = 0;
+      for (const color of COLORS) {
+        deck.push({ id: id++, color, type: "number", value: 0 });
+        for (let n = 1; n <= 9; n++) {
+          deck.push({ id: id++, color, type: "number", value: n });
+          deck.push({ id: id++, color, type: "number", value: n });
+        }
+        for (const type of ["skip", "reverse", "draw2"]) {
+          deck.push({ id: id++, color, type, value: null });
+          deck.push({ id: id++, color, type, value: null });
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        deck.push({ id: id++, color: "wild", type: "wild", value: null });
+        deck.push({ id: id++, color: "wild", type: "wild4", value: null });
+      }
+      return shuffle(deck);
+    }
+
+    function cardText(card) {
+      return card.type === "number" ? String(card.value) : TYPE_LABELS[card.type];
+    }
+
+    function createCardElement(card, options = {}) {
+      const { button = false, playable = false, index = -1 } = options;
+      const el = document.createElement(button ? "button" : "div");
+      if (button) el.type = "button";
+      el.className = `card ${card.color === "wild" ? "wild" : card.color}`;
+      if (button) {
+        el.classList.add(playable ? "playable" : "unplayable");
+        el.disabled = !playable;
+        el.dataset.index = index;
+        el.setAttribute("aria-label", `Kartu ${COLOR_NAMES[card.color]} ${cardText(card)}`);
+      }
+      const value = cardText(card);
+      el.innerHTML = `
+        <span class="card-corner top">${value}</span>
+        <span class="card-value">${value}</span>
+        <span class="card-corner bottom">${value}</span>
+      `;
+      return el;
+    }
+
+    function getPlayerCount() {
+      return els.gameMode.value === "versus" ? 2 : Number(els.playerCount.value);
+    }
+
+    function renderNameInputs() {
+      const count = getPlayerCount();
+      els.nameInputs.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 18;
+        input.value = `Pemain ${i + 1}`;
+        input.setAttribute("aria-label", `Nama pemain ${i + 1}`);
+        els.nameInputs.appendChild(input);
+      }
+    }
+
+    function updateModeUI() {
+      els.countField.style.display = els.gameMode.value === "multi" ? "grid" : "none";
+      renderNameInputs();
+    }
+
+    function startGame() {
+      clearQuestionTimer();
+      state.mode = els.gameMode.value;
+      state.difficulty = els.difficulty.value;
+      state.startCards = Number(els.startCards.value);
+      state.questionDuration = Number(els.questionDuration.value);
+      const names = [...els.nameInputs.querySelectorAll("input")].map((input, i) => input.value.trim() || `Pemain ${i + 1}`);
+
+      state.players = names.map(name => ({ name, hand: [] }));
+      state.deck = createDeck();
+      state.discard = [];
+      state.currentPlayer = 0;
+      state.direction = 1;
+      state.drawPenalty = 0;
+      state.handVisible = false;
+      state.pendingCardIndex = null;
+      state.pendingWildResolve = null;
+      state.questionLocked = false;
+      state.activeQuestionAnswer = null;
+      state.gameOver = false;
+
+      for (let c = 0; c < state.startCards; c++) {
+        for (const player of state.players) player.hand.push(drawOne());
+      }
+
+      let first;
+      do {
+        first = drawOne();
+        if (first.type !== "number") state.deck.unshift(first);
+      } while (first.type !== "number");
+
+      state.discard.push(first);
+      state.currentColor = first.color;
+      addLog(`Permainan dimulai. Kartu pembuka: ${COLOR_NAMES[first.color]} ${cardText(first)}.`, "info", "Permainan dimulai");
+
+      els.setupScreen.classList.remove("active");
+      els.gameScreen.classList.add("active");
+      renderAll();
+      prepareTurn();
+    }
+
+    function drawOne() {
+      if (state.deck.length === 0) recycleDiscard();
+      return state.deck.pop();
+    }
+
+    function recycleDiscard() {
+      if (state.discard.length <= 1) return;
+      const top = state.discard.pop();
+      state.deck = shuffle(state.discard.splice(0));
+      state.discard = [top];
+      addLog("Tumpukan kartu diacak kembali.", "info", "Kartu diacak");
+    }
+
+    function drawCards(playerIndex, count) {
+      for (let i = 0; i < count; i++) {
+        const card = drawOne();
+        if (card) state.players[playerIndex].hand.push(card);
+      }
+    }
+
+    function topCard() {
+      return state.discard[state.discard.length - 1];
+    }
+
+    function isDrawCard(card) {
+      return card.type === "draw2" || card.type === "wild4";
+    }
+
+    function isPlayable(card) {
+      if (state.drawPenalty > 0) return isDrawCard(card);
+      const top = topCard();
+      return card.color === "wild" || card.color === state.currentColor || card.type === top.type || (card.type === "number" && top.type === "number" && card.value === top.value);
+    }
+
+    function currentPlayer() {
+      return state.players[state.currentPlayer];
+    }
+
+    function nextIndex(steps = 1) {
+      const total = state.players.length;
+      let idx = state.currentPlayer;
+      for (let i = 0; i < steps; i++) idx = (idx + state.direction + total) % total;
+      return idx;
+    }
+
+    function advanceTurn(steps = 1) {
+      state.currentPlayer = nextIndex(steps);
+      prepareTurn();
+      renderAll();
+    }
+
+    function prepareTurn() {
+      state.handVisible = false;
+      els.hand.style.display = "none";
+      els.turnGate.style.display = "grid";
+      els.hideHandBtn.style.display = "none";
+      const player = currentPlayer();
+      els.gateTitle.textContent = `Giliran ${player.name}`;
+      els.gateText.textContent = state.drawPenalty > 0
+        ? `Hukuman aktif: ${state.drawPenalty} kartu. Balas dengan +2 atau +4, atau ambil seluruh hukuman.`
+        : "Pastikan pemain lain tidak melihat layar, lalu buka kartu Anda.";
+      els.readyBtn.textContent = `Saya Siap — Lihat Kartu ${player.name}`;
+      els.handTitle.textContent = `Kartu ${player.name}`;
+      els.handHint.textContent = "Tekan tombol siap untuk membuka kartu.";
+    }
+
+    function showHand() {
+      if (state.gameOver) return;
+      state.handVisible = true;
+      els.turnGate.style.display = "none";
+      els.hand.style.display = "flex";
+      els.hideHandBtn.style.display = "inline-block";
+      els.handHint.textContent = state.drawPenalty > 0
+        ? "Hanya kartu +2 atau Wild +4 yang dapat dimainkan."
+        : "Pilih kartu yang sesuai warna, angka, atau simbol.";
+      renderHand();
+    }
+
+    function hideHand() {
+      state.handVisible = false;
+      els.hand.style.display = "none";
+      els.turnGate.style.display = "grid";
+      els.hideHandBtn.style.display = "none";
+    }
+
+    function renderAll() {
+      renderPlayers();
+      renderDiscard();
+      renderStatus();
+      if (state.handVisible) renderHand();
+    }
+
+    function renderPlayers() {
+      els.playersStrip.innerHTML = "";
+      state.players.forEach((player, index) => {
+        const box = document.createElement("div");
+        box.className = `player-box ${index === state.currentPlayer ? "current" : ""}`;
+        box.innerHTML = `
+          <div class="player-name">${escapeHtml(player.name)}</div>
+          <div class="player-meta">${player.hand.length} kartu ${player.hand.length === 1 ? "— UNO!" : ""}</div>
+        `;
+        els.playersStrip.appendChild(box);
+      });
+    }
+
+    function renderDiscard() {
+      els.discardCard.innerHTML = "";
+      els.discardCard.appendChild(createCardElement(topCard()));
+    }
+
+    function renderStatus() {
+      const player = currentPlayer();
+      els.currentPlayerText.textContent = player.name;
+      els.currentColorText.textContent = COLOR_NAMES[state.currentColor];
+      els.currentColorDot.style.background = `var(--${state.currentColor})`;
+      els.modePill.textContent = state.mode === "versus" ? "Versus 2 pemain" : `Multiplayer ${state.players.length} pemain`;
+      els.difficultyPill.textContent = `Level: ${difficultyName(state.difficulty)}`;
+      els.timerPill.textContent = `Waktu soal: ${state.questionDuration} detik`;
+      els.directionPill.textContent = state.direction === 1 ? "Arah: searah jarum jam →" : "Arah: berlawanan ←";
+      if (state.drawPenalty > 0) {
+        els.penaltyPill.style.display = "inline-block";
+        els.penaltyPill.textContent = `Akumulasi +${state.drawPenalty}`;
+        els.drawPileLabel.textContent = `Ambil ${state.drawPenalty} kartu`;
+      } else {
+        els.penaltyPill.style.display = "none";
+        els.drawPileLabel.textContent = "Ambil 1 kartu";
+      }
+    }
+
+    function renderHand() {
+      els.hand.innerHTML = "";
+      currentPlayer().hand.forEach((card, index) => {
+        const playable = isPlayable(card);
+        const cardEl = createCardElement(card, { button: true, playable, index });
+        if (playable) cardEl.addEventListener("click", () => selectCard(index));
+        els.hand.appendChild(cardEl);
+      });
+    }
+
+    function selectCard(index) {
+      if (!state.handVisible || state.gameOver) return;
+      const card = currentPlayer().hand[index];
+      if (!card || !isPlayable(card)) return;
+      state.pendingCardIndex = index;
+
+      if (card.type === "number") {
+        openQuestion();
+      } else {
+        resolveSelectedCard();
+      }
+    }
+
+    function resolveSelectedCard() {
+      const index = state.pendingCardIndex;
+      const card = currentPlayer().hand[index];
+      if (!card) return;
+      if (card.color === "wild") {
+        state.pendingWildResolve = () => commitCard(index);
+        els.colorModal.classList.add("open");
+      } else {
+        commitCard(index);
+      }
+    }
+
+    function commitCard(index) {
+      const player = currentPlayer();
+      const card = player.hand.splice(index, 1)[0];
+      state.discard.push(card);
+      if (card.color !== "wild") state.currentColor = card.color;
+      addLog(`${player.name} memainkan ${COLOR_NAMES[card.color]} ${cardText(card)}.`, "info", "Kartu dimainkan");
+
+      if (player.hand.length === 1) addLog(`${player.name} tinggal 1 kartu — UNO!`, "warning", "UNO!");
+      if (player.hand.length === 0) {
+        finishGame(player.name);
+        return;
+      }
+
+      state.pendingCardIndex = null;
+      applyCardEffect(card);
+    }
+
+    function applyCardEffect(card) {
+      switch (card.type) {
+        case "skip":
+          addLog(`${state.players[nextIndex(1)].name} dilewati.`, "warning", "Kartu Skip");
+          advanceTurn(2);
+          break;
+        case "reverse":
+          state.direction *= -1;
+          addLog("Arah permainan dibalik.", "info", "Kartu Reverse");
+          advanceTurn(state.players.length === 2 ? 2 : 1);
+          break;
+        case "draw2":
+          state.drawPenalty += 2;
+          addLog(`Hukuman bertambah menjadi ${state.drawPenalty} kartu.`, "warning", "Akumulasi kartu +");
+          advanceTurn(1);
+          break;
+        case "wild4":
+          state.drawPenalty += 4;
+          addLog(`Hukuman bertambah menjadi ${state.drawPenalty} kartu.`, "warning", "Akumulasi kartu +");
+          advanceTurn(1);
+          break;
+        default:
+          advanceTurn(1);
+      }
+    }
+
+    function handleDrawPile() {
+      if (!state.handVisible || state.gameOver) return;
+      const player = currentPlayer();
+      if (state.drawPenalty > 0) {
+        const count = state.drawPenalty;
+        drawCards(state.currentPlayer, count);
+        addLog(`${player.name} tidak membalas kartu + dan mengambil ${count} kartu.`, "danger", "Hukuman diambil");
+        state.drawPenalty = 0;
+      } else {
+        drawCards(state.currentPlayer, 1);
+        addLog(`${player.name} mengambil 1 kartu.`, "info", "Mengambil kartu");
+      }
+      advanceTurn(1);
+    }
+
+    function openQuestion() {
+      const q = generateQuestion(state.difficulty);
+      state.activeQuestionAnswer = q.answer;
+      state.questionLocked = false;
+      els.questionText.innerHTML = q.html;
+      els.answerButtons.innerHTML = "";
+      q.options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "answer-btn";
+        btn.textContent = option;
+        btn.addEventListener("click", () => answerQuestion(option, q.answer));
+        els.answerButtons.appendChild(btn);
+      });
+      els.questionModal.classList.add("open");
+      startQuestionTimer();
+    }
+
+    function startQuestionTimer() {
+      clearQuestionTimer();
+      state.questionTimeRemaining = state.questionDuration;
+      updateQuestionTimerDisplay();
+      state.questionTimerId = window.setInterval(() => {
+        state.questionTimeRemaining -= 1;
+        updateQuestionTimerDisplay();
+        if (state.questionTimeRemaining <= 0) handleQuestionTimeout();
+      }, 1000);
+    }
+
+    function updateQuestionTimerDisplay() {
+      const remaining = Math.max(0, state.questionTimeRemaining);
+      const percent = state.questionDuration > 0
+        ? Math.max(0, Math.min(100, (remaining / state.questionDuration) * 100))
+        : 0;
+      els.questionTimerText.textContent = `${remaining} detik`;
+      els.questionTimerBar.style.width = `${percent}%`;
+      els.questionTimerBar.className = "timer-bar";
+      if (percent <= 25) {
+        els.questionTimerBar.classList.add("danger");
+      } else if (percent <= 50) {
+        els.questionTimerBar.classList.add("warning");
+      }
+    }
+
+    function clearQuestionTimer() {
+      if (state.questionTimerId !== null) {
+        window.clearInterval(state.questionTimerId);
+        state.questionTimerId = null;
+      }
+    }
+
+    function lockQuestionButtons() {
+      els.answerButtons.querySelectorAll("button").forEach(button => {
+        button.disabled = true;
+      });
+    }
+
+    function handleQuestionTimeout() {
+      if (state.questionLocked || !els.questionModal.classList.contains("open")) return;
+      state.questionLocked = true;
+      clearQuestionTimer();
+      lockQuestionButtons();
+      els.questionModal.classList.remove("open");
+
+      const playerName = currentPlayer().name;
+      drawCards(state.currentPlayer, 1);
+      addLog(`${playerName} kehabisan waktu dan mengambil 1 kartu.`, "danger", "Waktu habis");
+      state.pendingCardIndex = null;
+      state.activeQuestionAnswer = null;
+      advanceTurn(1);
+    }
+
+    function answerQuestion(selected, correct) {
+      if (state.questionLocked) return;
+      state.questionLocked = true;
+      clearQuestionTimer();
+      lockQuestionButtons();
+      els.questionModal.classList.remove("open");
+      state.activeQuestionAnswer = null;
+
+      if (Number(selected) === Number(correct)) {
+        addLog(`${currentPlayer().name} menjawab benar.`, "success", "Jawaban benar");
+        resolveSelectedCard();
+      } else {
+        const playerName = currentPlayer().name;
+        drawCards(state.currentPlayer, 1);
+        addLog(`${playerName} menjawab salah dan mengambil 1 kartu.`, "danger", "Jawaban salah");
+        state.pendingCardIndex = null;
+        advanceTurn(1);
+      }
+    }
+
+    function generateQuestion(level) {
+      let html = "";
+      let answer = 0;
+
+      if (level === "easy") {
+        const a = rand(1, 7) * (Math.random() < .22 ? -1 : 1);
+        const b = rand(-8, 10);
+        const x = rand(-5, 7);
+        answer = a * x + b;
+        html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+      } else if (level === "medium") {
+        if (Math.random() < .5) {
+          const a = rand(2, 9) * (Math.random() < .35 ? -1 : 1);
+          const b = rand(-12, 12);
+          const x = rand(-7, 8);
+          answer = a * x + b;
+          html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else {
+          const a = rand(2, 6) * (Math.random() < .3 ? -1 : 1);
+          const c = rand(-5, 5);
+          const b = rand(-10, 10);
+          const x = rand(-6, 7);
+          answer = a * (x + c) + b;
+          html = `Diketahui <em>f(x)</em> = ${a === -1 ? "-" : a === 1 ? "" : a}(x ${signed(c)}) ${signed(b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        }
+      } else {
+        if (Math.random() < .58) {
+          let a = rand(1, 4) * (Math.random() < .25 ? -1 : 1);
+          const b = rand(-7, 7);
+          const c = rand(-10, 10);
+          const x = rand(-4, 5);
+          answer = a * x * x + b * x + c;
+          html = `Diketahui <em>f(x)</em> = ${formatQuadratic(a, b, c)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        } else {
+          const a = rand(2, 8) * (Math.random() < .35 ? -1 : 1);
+          const b = rand(-15, 15);
+          const x = rand(-9, 9);
+          answer = a * x + b;
+          html = `Diketahui <em>f(x)</em> = ${formatLinear(a, b)}.<br>Nilai <em>f(${x})</em> adalah ...`;
+        }
+      }
+
+      const options = makeOptions(answer);
+      return { html, answer, options };
+    }
+
+    function makeOptions(answer) {
+      const set = new Set([answer]);
+      const offsets = shuffle([-12, -9, -7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7, 9, 12]);
+      for (const offset of offsets) {
+        if (set.size >= 4) break;
+        set.add(answer + offset);
+      }
+      return shuffle([...set]).map(String);
+    }
+
+    function formatLinear(a, b) {
+      const ax = a === 1 ? "x" : a === -1 ? "-x" : `${a}x`;
+      return `${ax} ${signed(b)}`;
+    }
+
+    function formatQuadratic(a, b, c) {
+      const ax2 = a === 1 ? "x²" : a === -1 ? "-x²" : `${a}x²`;
+      const bx = b === 0 ? "" : ` ${b > 0 ? "+" : "-"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}x`;
+      const cc = c === 0 ? "" : ` ${c > 0 ? "+" : "-"} ${Math.abs(c)}`;
+      return `${ax2}${bx}${cc}`;
+    }
+
+    function signed(n) {
+      return n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+    }
+
+    function difficultyName(value) {
+      return value === "easy" ? "Mudah" : value === "medium" ? "Sedang" : "Sulit";
+    }
+
+    function chooseColor(color) {
+      state.currentColor = color;
+      els.colorModal.classList.remove("open");
+      addLog(`Warna aktif dipilih: ${COLOR_NAMES[color]}.`, "info", "Warna dipilih");
+      const callback = state.pendingWildResolve;
+      state.pendingWildResolve = null;
+      if (callback) callback();
+    }
+
+    function addLog(text, type = "info", title = "Informasi terbaru") {
+      els.liveStatus.textContent = `${title}. ${text}`;
+    }
+
+    function finishGame(name) {
+      clearQuestionTimer();
+      state.gameOver = true;
+      renderAll();
+      els.winnerText.textContent = `${name} berhasil menghabiskan seluruh kartu dan memenangkan permainan.`;
+      els.winnerModal.classList.add("open");
+    }
+
+    function resetToSetup() {
+      clearQuestionTimer();
+      state.gameOver = true;
+      els.gameScreen.classList.remove("active");
+      els.setupScreen.classList.add("active");
+      els.winnerModal.classList.remove("open");
+      els.questionModal.classList.remove("open");
+      els.colorModal.classList.remove("open");
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>'"]/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "'": "&#039;",
+        '"': "&quot;"
+      }[char]));
+    }
+
+    els.gameMode.addEventListener("change", updateModeUI);
+    els.playerCount.addEventListener("change", renderNameInputs);
+    els.startBtn.addEventListener("click", startGame);
+    els.readyBtn.addEventListener("click", showHand);
+    els.hideHandBtn.addEventListener("click", hideHand);
+    els.drawPile.addEventListener("click", handleDrawPile);
+    els.restartBtn.addEventListener("click", startGame);
+    els.quitBtn.addEventListener("click", resetToSetup);
+    els.playAgainBtn.addEventListener("click", () => {
+      els.winnerModal.classList.remove("open");
+      startGame();
+    });
+    els.backSetupBtn.addEventListener("click", resetToSetup);
+    document.querySelectorAll(".color-btn").forEach(btn => {
+      btn.addEventListener("click", () => chooseColor(btn.dataset.color));
+    });
+
+    updateModeUI();
+  </script>
+</body>
+</html>
