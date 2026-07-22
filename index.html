@@ -401,6 +401,82 @@
       box-shadow: 0 28px 70px rgba(0,0,0,.45);
     }
 
+    .handover-modal {
+      z-index: 80;
+      background: rgba(2, 6, 23, .76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .handover-card {
+      width: min(610px, 94vw);
+      background: #ffffff;
+      color: #172033;
+      border: 0;
+      border-radius: 28px;
+      padding: 38px 34px;
+      text-align: center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .42);
+    }
+
+    .handover-icon {
+      display: block;
+      font-size: 3.2rem;
+      line-height: 1;
+      margin-bottom: 18px;
+    }
+
+    .handover-card h2 {
+      margin-bottom: 18px;
+      color: #111827;
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+    }
+
+    .handover-card > p {
+      color: #64748b;
+      font-size: clamp(1rem, 2.4vw, 1.2rem);
+      margin-bottom: 12px;
+    }
+
+    .handover-player {
+      color: #315efb;
+      font-size: clamp(1.8rem, 5vw, 2.45rem);
+      font-weight: 900;
+      margin: 18px 0 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .handover-penalty {
+      display: none;
+      width: fit-content;
+      max-width: 100%;
+      margin: 16px auto 0;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      font-weight: 800;
+    }
+
+    .handover-card .btn {
+      margin-top: 18px;
+      min-width: 160px;
+      padding: 14px 24px;
+      border-radius: 16px;
+      font-size: 1.08rem;
+      background: #315efb;
+      box-shadow: 0 12px 28px rgba(49, 94, 251, .28);
+    }
+
+    @media (max-width: 600px) {
+      .handover-card {
+        padding: 28px 20px;
+        border-radius: 22px;
+      }
+      .handover-icon { font-size: 2.7rem; }
+    }
+
     .question-box {
       border-radius: 15px;
       padding: 16px;
@@ -848,6 +924,18 @@
 
   <div id="liveStatus" class="sr-only" aria-live="polite"></div>
 
+  <div id="turnModal" class="modal handover-modal" role="dialog" aria-modal="true" aria-labelledby="turnModalTitle">
+    <div class="modal-card handover-card">
+      <span class="handover-icon" aria-hidden="true">🙈</span>
+      <h2 id="turnModalTitle">Oper perangkat</h2>
+      <p>Pastikan pemain lain tidak melihat kartu. Sekarang giliran:</p>
+      <div id="turnModalPlayer" class="handover-player">Pemain 1</div>
+      <p>Tekan tombol saat pemain sudah siap.</p>
+      <div id="turnModalPenalty" class="handover-penalty"></div>
+      <button id="turnModalReadyBtn" class="btn" type="button">Saya Siap</button>
+    </div>
+  </div>
+
   <div id="questionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="questionTitle">
     <div class="modal-card">
       <h2 id="questionTitle">Jawab untuk memainkan kartu</h2>
@@ -951,6 +1039,10 @@
       readyBtn: document.getElementById("readyBtn"),
       hideHandBtn: document.getElementById("hideHandBtn"),
       hand: document.getElementById("hand"),
+      turnModal: document.getElementById("turnModal"),
+      turnModalPlayer: document.getElementById("turnModalPlayer"),
+      turnModalPenalty: document.getElementById("turnModalPenalty"),
+      turnModalReadyBtn: document.getElementById("turnModalReadyBtn"),
       questionModal: document.getElementById("questionModal"),
       questionText: document.getElementById("questionText"),
       questionTimerText: document.getElementById("questionTimerText"),
@@ -1062,6 +1154,10 @@
       state.questionLocked = false;
       state.activeQuestionAnswer = null;
       state.gameOver = false;
+      els.turnModal.classList.remove("open");
+      els.questionModal.classList.remove("open");
+      els.colorModal.classList.remove("open");
+      els.winnerModal.classList.remove("open");
 
       for (let c = 0; c < state.startCards; c++) {
         for (const player of state.players) player.hand.push(drawOne());
@@ -1130,27 +1226,36 @@
 
     function advanceTurn(steps = 1) {
       state.currentPlayer = nextIndex(steps);
-      prepareTurn();
       renderAll();
+      prepareTurn();
     }
 
     function prepareTurn() {
       state.handVisible = false;
       els.hand.style.display = "none";
-      els.turnGate.style.display = "grid";
+      els.turnGate.style.display = "none";
       els.hideHandBtn.style.display = "none";
+
       const player = currentPlayer();
-      els.gateTitle.textContent = `Giliran ${player.name}`;
-      els.gateText.textContent = state.drawPenalty > 0
-        ? `Hukuman aktif: ${state.drawPenalty} kartu. Balas dengan +2 atau +4, atau ambil seluruh hukuman.`
-        : "Pastikan pemain lain tidak melihat layar, lalu buka kartu Anda.";
-      els.readyBtn.textContent = `Saya Siap — Lihat Kartu ${player.name}`;
       els.handTitle.textContent = `Kartu ${player.name}`;
-      els.handHint.textContent = "Tekan tombol siap untuk membuka kartu.";
+      els.handHint.textContent = "Kartu masih disembunyikan sampai pemain menekan Saya Siap.";
+      els.turnModalPlayer.textContent = player.name;
+
+      if (state.drawPenalty > 0) {
+        els.turnModalPenalty.style.display = "block";
+        els.turnModalPenalty.textContent = `Hukuman aktif: ${state.drawPenalty} kartu. Balas dengan +2 atau Wild +4, atau ambil seluruh hukuman.`;
+      } else {
+        els.turnModalPenalty.style.display = "none";
+        els.turnModalPenalty.textContent = "";
+      }
+
+      els.turnModal.classList.add("open");
+      window.setTimeout(() => els.turnModalReadyBtn.focus(), 50);
     }
 
     function showHand() {
       if (state.gameOver) return;
+      els.turnModal.classList.remove("open");
       state.handVisible = true;
       els.turnGate.style.display = "none";
       els.hand.style.display = "flex";
@@ -1162,10 +1267,13 @@
     }
 
     function hideHand() {
+      if (state.gameOver) return;
       state.handVisible = false;
       els.hand.style.display = "none";
-      els.turnGate.style.display = "grid";
+      els.turnGate.style.display = "none";
       els.hideHandBtn.style.display = "none";
+      els.handHint.textContent = "Kartu disembunyikan kembali.";
+      prepareTurn();
     }
 
     function renderAll() {
@@ -1489,6 +1597,7 @@
     function finishGame(name) {
       clearQuestionTimer();
       state.gameOver = true;
+      els.turnModal.classList.remove("open");
       renderAll();
       els.winnerText.textContent = `${name} berhasil menghabiskan seluruh kartu dan memenangkan permainan.`;
       els.winnerModal.classList.add("open");
@@ -1502,6 +1611,7 @@
       els.winnerModal.classList.remove("open");
       els.questionModal.classList.remove("open");
       els.colorModal.classList.remove("open");
+      els.turnModal.classList.remove("open");
     }
 
     function escapeHtml(text) {
@@ -1518,6 +1628,7 @@
     els.playerCount.addEventListener("change", renderNameInputs);
     els.startBtn.addEventListener("click", startGame);
     els.readyBtn.addEventListener("click", showHand);
+    els.turnModalReadyBtn.addEventListener("click", showHand);
     els.hideHandBtn.addEventListener("click", hideHand);
     els.drawPile.addEventListener("click", handleDrawPile);
     els.restartBtn.addEventListener("click", startGame);
